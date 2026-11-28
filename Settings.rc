@@ -1,0 +1,17 @@
+#include <windows.h>
+#include "Settings.h"
+#pragma code_page(65001)
+
+IDD_SETTINGS DIALOGEX 0, 0, 200, 94
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Rainmeter Outline – Einstellungen"
+FONT 9, "Segoe UI"
+BEGIN
+    GROUPBOX "Gruppierung", IDC_GROUPING, 8, 7, 184, 53
+    CONTROL "Measures nach Typ gruppieren", IDC_GROUP_MEASURES,
+            "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 16, 22, 166, 11
+    CONTROL "Meter nach Typ gruppieren", IDC_GROUP_METERS,
+            "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 16, 39, 166, 11
+    DEFPUSHBUTTON "OK", IDOK, 85, 71, 50, 14
+    PUSHBUTTON "Abbrechen", IDCANCEL, 142, 71, 50, 14
+END

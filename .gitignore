@@ -1,0 +1,7 @@
+/.test/
+*.obj
+*.res
+*.lib
+*.exp
+*.pdb
+*.dll
