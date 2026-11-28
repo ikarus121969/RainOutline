@@ -234,10 +234,15 @@ static FuncItem commands[] = {
     {L"Settings", showSettings}
 };
 
-static void applyLanguage() {
+static const InterfaceText* currentLanguage() {
     char language[MAX_PATH]{};
     SendMessageW(host.window, npp + 116, std::size(language), reinterpret_cast<LPARAM>(language));
-    ui = lstrcmpiA(language, "german.xml") == 0 ? &german : &english;
+    const std::string filename = fs::path(language).filename().string();
+    return lstrcmpiA(filename.c_str(), "german.xml") == 0 ? &german : &english;
+}
+
+static void applyLanguage() {
+    ui = currentLanguage();
     const auto menu = reinterpret_cast<HMENU>(SendMessageW(host.window, npp + 25, 0, 0));
     const wchar_t* labels[]{ui->show, ui->update, ui->settings};
     for (size_t index = 0; index < std::size(commands); ++index) {
@@ -276,11 +281,12 @@ static void loadSettings() {
 
 static INT_PTR CALLBACK settingsProc(HWND dialog, UINT message, WPARAM wParam, LPARAM) {
     if (message == WM_INITDIALOG) {
-        SetWindowTextW(dialog, ui->dialogTitle);
-        SetDlgItemTextW(dialog, IDC_GROUPING, ui->grouping);
-        SetDlgItemTextW(dialog, IDC_GROUP_MEASURES, ui->groupMeasures);
-        SetDlgItemTextW(dialog, IDC_GROUP_METERS, ui->groupMeters);
-        SetDlgItemTextW(dialog, IDCANCEL, ui->cancel);
+        const auto* language = currentLanguage();
+        SetWindowTextW(dialog, language->dialogTitle);
+        SetDlgItemTextW(dialog, IDC_GROUPING, language->grouping);
+        SetDlgItemTextW(dialog, IDC_GROUP_MEASURES, language->groupMeasures);
+        SetDlgItemTextW(dialog, IDC_GROUP_METERS, language->groupMeters);
+        SetDlgItemTextW(dialog, IDCANCEL, language->cancel);
         CheckDlgButton(dialog, IDC_GROUP_MEASURES, groupMeasures ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(dialog, IDC_GROUP_METERS, groupMeters ? BST_CHECKED : BST_UNCHECKED);
         return TRUE;
@@ -302,7 +308,7 @@ static INT_PTR CALLBACK settingsProc(HWND dialog, UINT message, WPARAM wParam, L
     std::error_code directoryError;
     if (!path.empty()) fs::create_directories(path.parent_path(), directoryError);
     if (path.empty() || directoryError || !WritePrivateProfileSectionW(L"Outline", options.c_str(), path.c_str())) {
-        MessageBoxW(dialog, ui->saveError, pluginName, MB_OK | MB_ICONERROR);
+        MessageBoxW(dialog, currentLanguage()->saveError, pluginName, MB_OK | MB_ICONERROR);
         return TRUE;
     }
     groupMeasures = measures;

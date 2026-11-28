@@ -12,6 +12,10 @@ RainOutline adds a dockable panel for navigating Rainmeter skins and include fil
 
 ## Install
 
+Download and run `RainOutlineSetup.exe` from [Releases](../../releases). Confirm the detected Notepad++ installation folder or enter a different one, then click **OK**. The installer selects the matching DLL. Restart Notepad++ to load the plugin.
+
+### Manual installation
+
 1. Download the DLL for your Notepad++ architecture from [Releases](../../releases). Use `RainOutline.dll` for x64 or `RainOutline-x86.dll` for 32-bit Notepad++. Rename the x86 download to `RainOutline.dll` before installing it.
 2. Close Notepad++ and copy the DLL into `plugins\RainOutline\` inside your Notepad++ installation. The resulting path should end in `plugins\RainOutline\RainOutline.dll`.
 3. Start Notepad++, open a Rainmeter `.ini` or `.inc`, and select **Plugins → RainOutline → Show Outline**. Use **Settings** in the same menu to change grouping.
@@ -24,3 +28,11 @@ In an x64 or x86 Native Tools Command Prompt for Visual Studio with the Windows 
 rc /nologo /fo OutlineSettings.res Settings.rc
 cl /nologo /std:c++20 /EHsc /utf-8 /W4 /O2 /MT /LD Outline.cpp OutlineSettings.res /FeRainOutline.dll /link user32.lib
 ```
+
+To build the installer, first produce both DLLs and name them `RainOutline.dll` (x64) and `RainOutline-x86.dll` (x86). Then run the following from the repository directory.
+
+```bat
+"%WINDIR%\Microsoft.NET\Framework\v4.0.30319\csc.exe" /nologo /target:winexe /platform:anycpu /optimize+ /out:RainOutlineSetup.exe /win32manifest:Installer.manifest /win32icon:Rainmeter.ico /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /resource:RainOutline.dll,RainOutline.x64 /resource:RainOutline-x86.dll,RainOutline.x86 Installer.cs
+```
+
+The installer icon is from the [Rainmeter project](https://github.com/rainmeter/rainmeter/blob/master/Application/Rainmeter.ico). The included copy was extracted from the Rainmeter executable. See [Rainmeter's GPL version 2 license](LICENSE-Rainmeter-icon.txt).
