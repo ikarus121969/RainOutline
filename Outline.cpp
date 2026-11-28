@@ -79,21 +79,21 @@ struct InterfaceText {
 };
 
 static constexpr InterfaceText english{
-    L"Show Outline", L"Refresh Outline", L"Settings", L"Rainmeter Outline – Settings",
+    L"Show Outline", L"Refresh Outline", L"Settings", L"RainOutline – Settings",
     L"Grouping", L"Group measures by type", L"Group meters by type", L"Cancel",
     L"Could not save the settings.", L"Open a Rainmeter INI or INC file", L"Variables",
     L"Include warnings", L"Could not read the outline.",
     L"Unresolved include: ", L"Could not read include: ", L"Circular include: "
 };
 static constexpr InterfaceText german{
-    L"Übersicht anzeigen", L"Übersicht aktualisieren", L"Einstellungen", L"Rainmeter Outline – Einstellungen",
+    L"Übersicht anzeigen", L"Übersicht aktualisieren", L"Einstellungen", L"RainOutline – Einstellungen",
     L"Gruppierung", L"Measures nach Typ gruppieren", L"Meter nach Typ gruppieren", L"Abbrechen",
     L"Die Einstellungen konnten nicht gespeichert werden.", L"Eine Rainmeter-INI oder -INC öffnen", L"Variablen",
     L"Include-Hinweise", L"Die Übersicht konnte nicht gelesen werden.",
     L"Include nicht aufgelöst: ", L"Include nicht lesbar: ", L"Zyklisches Include: "
 };
 static const InterfaceText* ui = &english;
-static constexpr wchar_t pluginName[] = L"Rainmeter Outline";
+static constexpr wchar_t pluginName[] = L"RainOutline";
 
 class Outline {
 public:
@@ -479,7 +479,7 @@ static void showPanel() {
         WNDCLASSW windowClass{};
         windowClass.lpfnWndProc = panelProc;
         windowClass.hInstance = module;
-        windowClass.lpszClassName = L"RainmeterOutlinePanel";
+        windowClass.lpszClassName = L"RainOutlinePanel";
         if (!RegisterClassW(&windowClass) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return;
         panel = CreateWindowExW(0, windowClass.lpszClassName, pluginName,
             WS_CHILD | WS_CLIPCHILDREN, 0, 0, 300, 500, host.window, nullptr, module, nullptr);
@@ -488,7 +488,7 @@ static void showPanel() {
             WS_CHILD | WS_VISIBLE | WS_TABSTOP | TVS_HASBUTTONS | TVS_HASLINES | TVS_LINESATROOT | TVS_SHOWSELALWAYS,
             0, 0, 300, 500, panel, nullptr, module, nullptr);
         if (!tree) { DestroyWindow(panel); return; }
-        DockData docking{panel, pluginName, 0, 1u << 28, nullptr, nullptr, {}, 0, L"RainmeterOutline.dll"};
+        DockData docking{panel, pluginName, 0, 1u << 28, nullptr, nullptr, {}, 0, L"RainOutline.dll"};
         SendMessageW(host.window, npp + 33, 0, reinterpret_cast<LPARAM>(&docking));
     }
     SendMessageW(host.window, npp + 30, 0, reinterpret_cast<LPARAM>(panel));
