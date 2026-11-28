@@ -12,13 +12,13 @@ Rainmeter Outline adds a dockable panel for navigating Rainmeter skins and inclu
 
 ## Install
 
-1. Download `RainmeterOutline.dll` from [Releases](../../releases). The DLL requires 64-bit Notepad++ on Windows.
+1. Download the DLL for your Notepad++ architecture from [Releases](../../releases). Use `RainmeterOutline.dll` for x64 or `RainmeterOutline-x86.dll` for 32-bit Notepad++. Rename the x86 download to `RainmeterOutline.dll` before installing it.
 2. Close Notepad++ and copy the DLL into `plugins\RainmeterOutline\` inside your Notepad++ installation. The resulting path should end in `plugins\RainmeterOutline\RainmeterOutline.dll`.
 3. Start Notepad++, open a Rainmeter `.ini` or `.inc`, and select **Plugins → Rainmeter Outline → Show Outline**. Use **Settings** in the same menu to change grouping.
 
 ## Build from source
 
-In an x64 Native Tools Command Prompt for Visual Studio with the Windows SDK installed, run the following from the repository directory.
+In an x64 or x86 Native Tools Command Prompt for Visual Studio with the Windows SDK installed, run the following from the repository directory. Choose the prompt that matches your Notepad++ architecture.
 
 ```bat
 rc /nologo /fo OutlineSettings.res Settings.rc
