@@ -5,6 +5,7 @@ RainOutline adds a dockable panel for navigating Rainmeter skins and include fil
 ## Features
 
 - Browse variables, measures, and meters alphabetically. Double-click an entry to open its source and bring the definition into view.
+- Find measures with a `ScriptFile` ending in `.lua` under **Lua Scripts**, between **Measures** and **Meter**.
 - Follow nested `@Include` directives, including relative paths and the Rainmeter resource and current-directory path variables. The panel reports includes it cannot resolve or read.
 - Group measures and meters by type independently. Both options are off by default. Measures from includes whose filenames begin with `WeatherComJSON` always appear under **Measures WeatherCom** and follow the measure grouping setting within that branch.
 - Keep expanded groups open as the outline refreshes while editing the same file.

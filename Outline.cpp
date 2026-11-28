@@ -67,6 +67,7 @@ struct Section {
     Source source;
     std::wstring measure;
     std::wstring meter;
+    bool hasLuaScript = false;
 };
 
 using Entries = std::multimap<std::wstring, Source, NameOrder>;
@@ -74,7 +75,7 @@ using Groups = std::map<std::wstring, Entries, NameOrder>;
 
 struct InterfaceText {
     const wchar_t *show, *update, *settings, *dialogTitle, *grouping, *groupMeasures, *groupMeters, *cancel;
-    const wchar_t *saveError, *openFile, *variables, *warnings, *readError;
+    const wchar_t *saveError, *openFile, *variables, *luaScripts, *warnings, *readError;
     const wchar_t *unresolved, *unreadable, *cycle;
 };
 
@@ -82,14 +83,14 @@ static constexpr InterfaceText english{
     L"Show Outline", L"Refresh Outline", L"Settings", L"RainOutline – Settings",
     L"Grouping", L"Group measures by type", L"Group meters by type", L"Cancel",
     L"Could not save the settings.", L"Open a Rainmeter INI or INC file", L"Variables",
-    L"Include warnings", L"Could not read the outline.",
+    L"Lua Scripts", L"Include warnings", L"Could not read the outline.",
     L"Unresolved include: ", L"Could not read include: ", L"Circular include: "
 };
 static constexpr InterfaceText german{
     L"Übersicht anzeigen", L"Übersicht aktualisieren", L"Einstellungen", L"RainOutline – Einstellungen",
     L"Gruppierung", L"Measures nach Typ gruppieren", L"Meter nach Typ gruppieren", L"Abbrechen",
     L"Die Einstellungen konnten nicht gespeichert werden.", L"Eine Rainmeter-INI oder -INC öffnen", L"Variablen",
-    L"Include-Hinweise", L"Die Übersicht konnte nicht gelesen werden.",
+    L"Lua-Skripte", L"Include-Hinweise", L"Die Übersicht konnte nicht gelesen werden.",
     L"Include nicht aufgelöst: ", L"Include nicht lesbar: ", L"Zyklisches Include: "
 };
 static const InterfaceText* ui = &english;
@@ -100,6 +101,7 @@ public:
     Entries variables;
     Groups measures;
     Groups weatherComMeasures;
+    Entries luaScripts;
     Groups meters;
     Entries warnings;
 
@@ -130,6 +132,7 @@ private:
                 equal(filename.substr(0, prefix.size()), prefix);
             auto& groups = weatherComInclude ? weatherComMeasures : measures;
             groups[section.measure].emplace(section.name, section.source);
+            if (section.hasLuaScript) luaScripts.emplace(section.name, section.source);
         }
         if (!section.meter.empty()) meters[section.meter].emplace(section.name, section.source);
     }
@@ -190,6 +193,10 @@ private:
                 variables.emplace(key, Source{path, number});
             } else if (current && equal(key, L"Measure")) {
                 current->measure = value;
+            } else if (current && equal(key, L"ScriptFile")) {
+                const auto script = value.size() >= 2 && value.front() == L'"' && value.back() == L'"'
+                    ? trim(value.substr(1, value.size() - 2)) : value;
+                current->hasLuaScript = script.size() >= 4 && equal(script.substr(script.size() - 4), L".lua");
             } else if (current && equal(key, L"Meter")) {
                 current->meter = value;
             }
@@ -413,6 +420,7 @@ static void refresh() {
             const Outline outline(path, decode(bytes, codePage));
             const auto variables = add(TVI_ROOT, ui->variables);
             const auto measures = add(TVI_ROOT, L"Measures");
+            const auto luaScripts = add(TVI_ROOT, ui->luaScripts);
             const auto meters = add(TVI_ROOT, L"Meter");
             addEntries(variables, outline.variables);
             addTypedEntries(measures, outline.measures, groupMeasures);
@@ -420,9 +428,11 @@ static void refresh() {
                 const auto weatherCom = add(measures, L"Measures WeatherCom");
                 addTypedEntries(weatherCom, outline.weatherComMeasures, groupMeasures);
             }
+            addEntries(luaScripts, outline.luaScripts);
             addTypedEntries(meters, outline.meters, groupMeters);
             for (const auto& [branch, label] : {
-                     std::pair{variables, ui->variables}, std::pair{measures, L"Measures"}, std::pair{meters, L"Meter"}}) {
+                     std::pair{variables, ui->variables}, std::pair{measures, L"Measures"},
+                     std::pair{luaScripts, ui->luaScripts}, std::pair{meters, L"Meter"}}) {
                 if (!states.contains({label})) TreeView_Expand(tree, branch, TVE_EXPAND);
             }
             if (!outline.warnings.empty()) addEntries(add(TVI_ROOT, ui->warnings), outline.warnings);
