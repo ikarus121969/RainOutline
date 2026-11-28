@@ -25,6 +25,7 @@ internal static class Installer
         using (var window = new Form())
         using (var icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath))
         using (var path = new TextBox())
+        using (var browse = new Button())
         using (var ok = new Button())
         {
             window.Text = Title;
@@ -36,8 +37,20 @@ internal static class Installer
             window.MaximizeBox = false;
             window.FormBorderStyle = FormBorderStyle.FixedDialog;
             path.Text = FindNotepadPlusPlus();
-            path.SetBounds(14, 41, 458, 24);
+            path.SetBounds(14, 41, 359, 24);
             path.AccessibleName = "Notepad++ installation folder";
+            browse.Text = "Browse...";
+            browse.SetBounds(382, 39, 90, 27);
+            browse.Click += delegate {
+                using (var picker = new FolderBrowserDialog())
+                {
+                    picker.Description = "Select the folder containing notepad++.exe.";
+                    picker.ShowNewFolderButton = false;
+                    var current = Environment.ExpandEnvironmentVariables(path.Text.Trim().Trim('"'));
+                    if (Directory.Exists(current)) picker.SelectedPath = current;
+                    if (picker.ShowDialog(window) == DialogResult.OK) path.Text = picker.SelectedPath;
+                }
+            };
             ok.Text = "OK";
             ok.SetBounds(481, 39, 85, 27);
             ok.Click += delegate { if (Install(path.Text, true, window)) window.Close(); };
@@ -45,6 +58,7 @@ internal static class Installer
                 Text = "Please select the installation-directory of Notepad++", Left = 14, Top = 16, AutoSize = true
             });
             window.Controls.Add(path);
+            window.Controls.Add(browse);
             window.Controls.Add(ok);
             window.AcceptButton = ok;
             Application.Run(window);

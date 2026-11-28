@@ -12,7 +12,7 @@ RainOutline adds a dockable panel for navigating Rainmeter skins and include fil
 
 ## Install
 
-Download and run `RainOutlineSetup.exe` from [Releases](../../releases). Confirm the detected Notepad++ installation folder or enter a different one, then click **OK**. The installer selects the matching DLL. Restart Notepad++ to load the plugin.
+Download and run `RainOutlineSetup.exe` from [Releases](../../releases). Confirm the detected Notepad++ installation folder, enter a different path, or select a folder with **Browse...**. Click **OK** to install the matching DLL. Restart Notepad++ to load the plugin.
 
 ### Manual installation
 
