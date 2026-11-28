@@ -74,20 +74,20 @@ using Entries = std::multimap<std::wstring, Source, NameOrder>;
 using Groups = std::map<std::wstring, Entries, NameOrder>;
 
 struct InterfaceText {
-    const wchar_t *show, *update, *settings, *dialogTitle, *grouping, *groupMeasures, *groupMeters, *cancel;
+    const wchar_t *show, *update, *settings, *about, *dialogTitle, *grouping, *groupMeasures, *groupMeters, *cancel;
     const wchar_t *saveError, *openFile, *variables, *luaScripts, *warnings, *readError;
     const wchar_t *unresolved, *unreadable, *cycle;
 };
 
 static constexpr InterfaceText english{
-    L"Show Outline", L"Refresh Outline", L"Settings", L"RainOutline – Settings",
+    L"Show Outline", L"Refresh Outline", L"Settings", L"About", L"RainOutline – Settings",
     L"Grouping", L"Group measures by type", L"Group meters by type", L"Cancel",
     L"Could not save the settings.", L"Open a Rainmeter INI or INC file", L"Variables",
     L"Lua Scripts", L"Include warnings", L"Could not read the outline.",
     L"Unresolved include: ", L"Could not read include: ", L"Circular include: "
 };
 static constexpr InterfaceText german{
-    L"Übersicht anzeigen", L"Übersicht aktualisieren", L"Einstellungen", L"RainOutline – Einstellungen",
+    L"Übersicht anzeigen", L"Übersicht aktualisieren", L"Einstellungen", L"Über", L"RainOutline – Einstellungen",
     L"Gruppierung", L"Measures nach Typ gruppieren", L"Meter nach Typ gruppieren", L"Abbrechen",
     L"Die Einstellungen konnten nicht gespeichert werden.", L"Eine Rainmeter-INI oder -INC öffnen", L"Variablen",
     L"Lua-Skripte", L"Include-Hinweise", L"Die Übersicht konnte nicht gelesen werden.",
@@ -95,6 +95,7 @@ static constexpr InterfaceText german{
 };
 static const InterfaceText* ui = &english;
 static constexpr wchar_t pluginName[] = L"RainOutline";
+static constexpr wchar_t pluginVersion[] = L"1.0.5";
 
 class Outline {
 public:
@@ -235,10 +236,12 @@ static bool groupMeasures = false, groupMeters = false;
 static void showPanel();
 static void refresh();
 static void showSettings();
+static void showAbout();
 static FuncItem commands[] = {
     {L"Show Outline", showPanel},
     {L"Refresh Outline", refresh},
-    {L"Settings", showSettings}
+    {L"Settings", showSettings},
+    {L"About", showAbout}
 };
 
 static const InterfaceText* currentLanguage() {
@@ -251,7 +254,8 @@ static const InterfaceText* currentLanguage() {
 static void applyLanguage() {
     ui = currentLanguage();
     const auto menu = reinterpret_cast<HMENU>(SendMessageW(host.window, npp + 25, 0, 0));
-    const wchar_t* labels[]{ui->show, ui->update, ui->settings};
+    const wchar_t* labels[]{ui->show, ui->update, ui->settings, ui->about};
+    static_assert(std::size(labels) == std::size(commands));
     for (size_t index = 0; index < std::size(commands); ++index) {
         auto& command = commands[index];
         wcscpy_s(command.name, labels[index]);
@@ -322,6 +326,11 @@ static INT_PTR CALLBACK settingsProc(HWND dialog, UINT message, WPARAM wParam, L
     groupMeters = meters;
     EndDialog(dialog, IDOK);
     return TRUE;
+}
+
+static void showAbout() {
+    const auto text = std::wstring(pluginName) + L"\nVersion " + pluginVersion;
+    MessageBoxW(host.window, text.c_str(), currentLanguage()->about, MB_OK | MB_ICONINFORMATION);
 }
 
 static void showSettings() {
