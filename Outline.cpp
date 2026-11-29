@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <optional>
 #include <set>
 #include <sstream>
 #include <string>
@@ -95,7 +96,7 @@ static constexpr InterfaceText german{
 };
 static const InterfaceText* ui = &english;
 static constexpr wchar_t pluginName[] = L"RainOutline";
-static constexpr wchar_t pluginVersion[] = L"1.0.5";
+static constexpr wchar_t pluginVersion[] = L"1.0.6";
 
 class Outline {
 public:
@@ -124,6 +125,54 @@ private:
     fs::path rootFile;
     fs::path resources;
     std::set<std::wstring, NameOrder> active;
+    std::map<std::wstring, std::wstring, NameOrder> variableValues;
+
+    static std::wstring unquote(const std::wstring& value) {
+        if (value.size() >= 2 && value.front() == L'"' && value.back() == L'"')
+            return value.substr(1, value.size() - 2);
+        return value;
+    }
+
+    std::optional<std::wstring> expandIncludeVariables(const std::wstring& input, unsigned depth = 0) const {
+        if (depth >= 32) return std::nullopt;
+        std::wstring result;
+        for (size_t start = 0; start < input.size();) {
+            if (input.compare(start, 2, L"[&") == 0 || input.compare(start, 2, L"[$") == 0)
+                return std::nullopt;
+            const bool nested = input.compare(start, 2, L"[#") == 0;
+            if (!nested && input[start] != L'#') {
+                result += input[start++];
+                continue;
+            }
+            const auto nameStart = start + (nested ? 2 : 1);
+            auto end = input.find(L'#', nameStart);
+            if (nested) {
+                unsigned brackets = 1;
+                for (end = nameStart; end < input.size(); ++end) {
+                    if (input[end] == L'[') ++brackets;
+                    if (input[end] == L']' && --brackets == 0) break;
+                }
+            }
+            if (end >= input.size()) return std::nullopt;
+
+            const auto name = expandIncludeVariables(input.substr(nameStart, end - nameStart), depth + 1);
+            if (!name || name->empty()) return std::nullopt;
+            if (equal(*name, L"@") && !resources.empty()) {
+                result += resources.wstring() + L"\\";
+            } else if (equal(*name, L"CURRENTPATH")) {
+                result += skinDirectory.wstring() + L"\\";
+            } else {
+                const auto variable = variableValues.find(*name);
+                if (variable == variableValues.end()) return std::nullopt;
+                const auto replacement = expandIncludeVariables(unquote(variable->second), depth + 1);
+                if (!replacement) return std::nullopt;
+                result += *replacement;
+            }
+            if (result.size() > 32767) return std::nullopt;
+            start = end + 1;
+        }
+        return result;
+    }
 
     void finish(const Section& section) {
         if (!section.measure.empty()) {
@@ -138,23 +187,14 @@ private:
         if (!section.meter.empty()) meters[section.meter].emplace(section.name, section.source);
     }
 
-    void include(const fs::path& path, int line, std::wstring value, Section* section) {
-        if (value.size() >= 2 && value.front() == L'"' && value.back() == L'"')
-            value = value.substr(1, value.size() - 2);
-        const auto original = value;
-        const auto expand = [&value](const std::wstring& token, const fs::path& base) {
-            if (!base.empty() && value.size() >= token.size() && equal(value.substr(0, token.size()), token))
-                value.replace(0, token.size(), base.wstring() + L"\\");
-        };
-        expand(L"#@#", resources);
-        expand(L"[#@]", resources);
-        expand(L"#CURRENTPATH#", skinDirectory);
-        expand(L"[#CURRENTPATH]", skinDirectory);
-        if (value.empty() || value.find(L'#') != std::wstring::npos || value.find(L"[&") != std::wstring::npos) {
+    void include(const fs::path& path, int line, const std::wstring& value, Section* section) {
+        const auto original = unquote(value);
+        const auto expanded = expandIncludeVariables(original);
+        if (!expanded || expanded->empty()) {
             warnings.emplace(ui->unresolved + original, Source{path, line});
             return;
         }
-        const auto target = (skinDirectory / value).lexically_normal();
+        const auto target = (skinDirectory / *expanded).lexically_normal();
         std::wstring contents;
         if (!readFile(target, contents)) {
             warnings.emplace(ui->unreadable + original, Source{path, line});
@@ -192,6 +232,7 @@ private:
                 include(path, number, value, current);
             } else if (current && equal(current->name, L"Variables")) {
                 variables.emplace(key, Source{path, number});
+                variableValues[key] = value;
             } else if (current && equal(key, L"Measure")) {
                 current->measure = value;
             } else if (current && equal(key, L"ScriptFile")) {
