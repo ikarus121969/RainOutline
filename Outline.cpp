@@ -96,7 +96,7 @@ static constexpr InterfaceText german{
 };
 static const InterfaceText* ui = &english;
 static constexpr wchar_t pluginName[] = L"RainOutline";
-static constexpr wchar_t pluginVersion[] = L"1.0.8";
+static constexpr wchar_t pluginVersion[] = L"1.0.9";
 
 class Outline {
 public:
@@ -500,7 +500,6 @@ static void refresh() {
             const auto variables = add(TVI_ROOT, countedTitle(ui->variables, outline.variables.size()));
             const auto measures = add(TVI_ROOT, countedTitle(L"Measures",
                 countEntries(outline.measures) + countEntries(outline.weatherComMeasures)));
-            const auto luaScripts = add(TVI_ROOT, ui->luaScripts);
             const auto meters = add(TVI_ROOT, countedTitle(L"Meter", countEntries(outline.meters)));
             addEntries(variables, outline.variables);
             addTypedEntries(measures, outline.measures, groupMeasures);
@@ -508,11 +507,10 @@ static void refresh() {
                 const auto weatherCom = add(measures, L"Measures WeatherCom");
                 addTypedEntries(weatherCom, outline.weatherComMeasures, groupMeasures);
             }
-            addEntries(luaScripts, outline.luaScripts);
+            addEntries(add(measures, ui->luaScripts), outline.luaScripts);
             addTypedEntries(meters, outline.meters, groupMeters);
             for (const auto& [branch, label] : {
-                     std::pair{variables, ui->variables}, std::pair{measures, L"Measures"},
-                     std::pair{luaScripts, ui->luaScripts}, std::pair{meters, L"Meter"}}) {
+                     std::pair{variables, ui->variables}, std::pair{measures, L"Measures"}, std::pair{meters, L"Meter"}}) {
                 if (!states.contains({label})) TreeView_Expand(tree, branch, TVE_EXPAND);
             }
             if (!outline.warnings.empty()) addEntries(add(TVI_ROOT, ui->warnings), outline.warnings);
