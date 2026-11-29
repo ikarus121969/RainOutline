@@ -5,6 +5,7 @@ RainOutline adds a dockable panel for navigating Rainmeter skins and include fil
 ## Features
 
 - Browse variables, measures, and meters alphabetically. Double-click an entry to open its source and bring the definition into view.
+- See live totals for variables, measures, and meters on three lines above the outline.
 - Find measures with a `ScriptFile` ending in `.lua` under **Lua Scripts**, between **Measures** and **Meter**.
 - Check the installed plugin version under **Plugins → RainOutline → About**.
 - Follow nested `@Include` directives, including relative paths and the Rainmeter resource and current-directory path variables. The panel reports includes it cannot resolve or read.
