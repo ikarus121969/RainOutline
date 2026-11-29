@@ -90,13 +90,13 @@ static constexpr InterfaceText english{
 static constexpr InterfaceText german{
     L"Übersicht anzeigen", L"Übersicht aktualisieren", L"Einstellungen", L"Über", L"RainOutline – Einstellungen",
     L"Gruppierung", L"Measures nach Typ gruppieren", L"Meter nach Typ gruppieren", L"Abbrechen",
-    L"Die Einstellungen konnten nicht gespeichert werden.", L"Eine Rainmeter-INI oder -INC öffnen", L"Variablen",
+    L"Die Einstellungen konnten nicht gespeichert werden.", L"Eine Rainmeter-INI oder -INC öffnen", L"Variable",
     L"Lua-Skripte", L"Include-Hinweise", L"Die Übersicht konnte nicht gelesen werden.",
     L"Include nicht aufgelöst: ", L"Include nicht lesbar: ", L"Zyklisches Include: "
 };
 static const InterfaceText* ui = &english;
 static constexpr wchar_t pluginName[] = L"RainOutline";
-static constexpr wchar_t pluginVersion[] = L"1.0.7";
+static constexpr wchar_t pluginVersion[] = L"1.0.8";
 
 class Outline {
 public:
@@ -271,7 +271,7 @@ constexpr UINT sciEnsureVisible = 2232, sciVisibleFromDocLine = 2220;
 constexpr UINT sciLinesOnScreen = 2370, sciSetFirstVisibleLine = 2613;
 constexpr UINT_PTR refreshTimer = 1;
 static NppData host{};
-static HWND panel{}, counts{}, tree{};
+static HWND panel{}, tree{};
 static std::vector<Source> locations;
 static bool groupMeasures = false, groupMeters = false;
 static void showPanel();
@@ -429,7 +429,13 @@ static void visitBranches(HTREEITEM branch, std::vector<std::wstring>& ancestry,
         item.cchTextMax = static_cast<int>(std::size(label));
         item.stateMask = TVIS_EXPANDED;
         if (!TreeView_GetItem(tree, &item) || item.lParam != 0) continue;
-        ancestry.emplace_back(label);
+        std::wstring title(label);
+        // Root counts change while editing, so store expansion by title alone.
+        if (ancestry.empty() && title.ends_with(L")")) {
+            const auto suffix = title.rfind(L" (");
+            if (suffix != std::wstring::npos) title.resize(suffix);
+        }
+        ancestry.push_back(title);
         if (restore) {
             const auto saved = states.find(ancestry);
             if (saved != states.end() && saved->second) TreeView_Expand(tree, branch, TVE_EXPAND);
@@ -447,10 +453,21 @@ static size_t countEntries(const Groups& groups) {
     return count;
 }
 
-static void updateCounts(size_t variables, size_t measures, size_t meters) {
-    const auto text = std::wstring(ui->variables) + L": " + std::to_wstring(variables) +
-        L"\r\nMeasures: " + std::to_wstring(measures) + L"\r\nMeter: " + std::to_wstring(meters);
-    SetWindowTextW(counts, text.c_str());
+static std::wstring countedTitle(const wchar_t* title, size_t count) {
+    auto number = std::to_wstring(count);
+    if (count >= 1000) {
+        wchar_t formatted[128]{};
+        wchar_t decimal[16]{};
+        if (GetNumberFormatEx(LOCALE_NAME_USER_DEFAULT, 0, number.c_str(), nullptr,
+                              formatted, static_cast<int>(std::size(formatted))) &&
+            GetLocaleInfoEx(LOCALE_NAME_USER_DEFAULT, LOCALE_SDECIMAL,
+                            decimal, static_cast<int>(std::size(decimal)))) {
+            number = formatted;
+            const auto fraction = number.rfind(decimal);
+            if (fraction != std::wstring::npos) number.resize(fraction);
+        }
+    }
+    return std::wstring(title) + L" (" + number + L")";
 }
 
 static void refresh() {
@@ -471,7 +488,6 @@ static void refresh() {
         displayedPath = path;
         const auto ext = path.extension().wstring();
         if (!equal(ext, L".ini") && !equal(ext, L".inc")) {
-            updateCounts(0, 0, 0);
             add(TVI_ROOT, ui->openFile);
         } else {
             const HWND sci = editor();
@@ -481,12 +497,11 @@ static void refresh() {
             bytes.resize(static_cast<size_t>(length));
             const auto codePage = static_cast<UINT>(SendMessageW(sci, sciGetCodePage, 0, 0));
             const Outline outline(path, decode(bytes, codePage));
-            updateCounts(outline.variables.size(),
-                countEntries(outline.measures) + countEntries(outline.weatherComMeasures), countEntries(outline.meters));
-            const auto variables = add(TVI_ROOT, ui->variables);
-            const auto measures = add(TVI_ROOT, L"Measures");
+            const auto variables = add(TVI_ROOT, countedTitle(ui->variables, outline.variables.size()));
+            const auto measures = add(TVI_ROOT, countedTitle(L"Measures",
+                countEntries(outline.measures) + countEntries(outline.weatherComMeasures)));
             const auto luaScripts = add(TVI_ROOT, ui->luaScripts);
-            const auto meters = add(TVI_ROOT, L"Meter");
+            const auto meters = add(TVI_ROOT, countedTitle(L"Meter", countEntries(outline.meters)));
             addEntries(variables, outline.variables);
             addTypedEntries(measures, outline.measures, groupMeasures);
             if (!outline.weatherComMeasures.empty()) {
@@ -504,7 +519,6 @@ static void refresh() {
             visitBranches(TreeView_GetRoot(tree), ancestry, states, true);
         }
     } catch (...) {
-        updateCounts(0, 0, 0);
         TreeView_DeleteAllItems(tree);
         locations.clear();
         add(TVI_ROOT, ui->readError);
@@ -530,22 +544,10 @@ static void jumpToSelection() {
         SendMessageW(sci, sciSetFirstVisibleLine, (std::max)(LRESULT{0}, visibleLine - pageLines / 2), 0);
 }
 
-static void layoutPanel(HWND window) {
-    RECT area{};
-    GetClientRect(window, &area);
-    const auto dpi = GetDpiForWindow(window);
-    const int padding = MulDiv(6, dpi, 96);
-    const int header = MulDiv(60, dpi, 96);
-    if (counts) MoveWindow(counts, padding, padding, std::max(0L, area.right - 2 * padding),
-        header - padding, TRUE);
-    if (tree) MoveWindow(tree, 0, header, area.right, std::max(0L, area.bottom - header), TRUE);
-}
-
 static LRESULT CALLBACK panelProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
     switch (message) {
         case WM_SIZE:
-        case WM_DPICHANGED_AFTERPARENT:
-            layoutPanel(window);
+            if (tree) MoveWindow(tree, 0, 0, LOWORD(lParam), HIWORD(lParam), TRUE);
             return 0;
         case WM_TIMER:
             if (wParam == refreshTimer) {
@@ -560,7 +562,6 @@ static LRESULT CALLBACK panelProc(HWND window, UINT message, WPARAM wParam, LPAR
             return 0;
         }
         case WM_DESTROY:
-            counts = nullptr;
             tree = nullptr;
             panel = nullptr;
             return 0;
@@ -579,14 +580,10 @@ static void showPanel() {
         panel = CreateWindowExW(0, windowClass.lpszClassName, pluginName,
             WS_CHILD | WS_CLIPCHILDREN, 0, 0, 300, 500, host.window, nullptr, module, nullptr);
         if (!panel) return;
-        counts = CreateWindowExW(0, L"STATIC", nullptr, WS_CHILD | WS_VISIBLE | SS_LEFT | SS_NOPREFIX,
-            0, 0, 0, 0, panel, nullptr, module, nullptr);
         tree = CreateWindowExW(0, WC_TREEVIEWW, nullptr,
             WS_CHILD | WS_VISIBLE | WS_TABSTOP | TVS_HASBUTTONS | TVS_HASLINES | TVS_LINESATROOT | TVS_SHOWSELALWAYS,
             0, 0, 300, 500, panel, nullptr, module, nullptr);
-        if (!counts || !tree) { DestroyWindow(panel); return; }
-        SendMessageW(counts, WM_SETFONT, SendMessageW(tree, WM_GETFONT, 0, 0), FALSE);
-        layoutPanel(panel);
+        if (!tree) { DestroyWindow(panel); return; }
         DockData docking{panel, pluginName, 0, 1u << 28, nullptr, nullptr, {}, 0, L"RainOutline.dll"};
         SendMessageW(host.window, npp + 33, 0, reinterpret_cast<LPARAM>(&docking));
     }
